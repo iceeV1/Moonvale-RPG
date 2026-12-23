@@ -1,0 +1,78 @@
+{
+  "name": "Moonvale",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": true
+      },
+      "Moonvale": {
+        "$path": "Maps/Moonvale.rbxm"
+      },
+      "Baseplate": {
+        "$path": "Maps/Baseplate.rbxm"
+      },
+      "SpawnLocation": {
+        "$path": "Maps/SpawnLocation.rbxm"
+      }
+    },
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": {
+        "TimeOfDay": "14:42:00",
+        "Brightness": 2.6,
+        "Ambient": [
+          0.522,
+          0.478,
+          0.525
+        ],
+        "OutdoorAmbient": [
+          0.604,
+          0.639,
+          0.737
+        ],
+        "GlobalShadows": true
+      },
+      "SunRays": {
+        "$path": "Assets/Lighting/SunRays.rbxm"
+      },
+      "Atmosphere": {
+        "$path": "Assets/Lighting/Atmosphere.rbxm"
+      },
+      "Sky": {
+        "$path": "Assets/Lighting/Sky.rbxm"
+      },
+      "Bloom": {
+        "$path": "Assets/Lighting/Bloom.rbxm"
+      },
+      "DepthOfField": {
+        "$path": "Assets/Lighting/DepthOfField.rbxm"
+      }
+    },
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "MoonStrike": {
+        "$className": "RemoteEvent"
+      },
+      "MoonData": {
+        "$path": "src/Shared/MoonData.lua"
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "MoonvaleServer": {
+        "$path": "src/Server/MoonvaleServer.server.lua"
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "MoonvaleClient": {
+          "$path": "src/Client/MoonvaleClient.client.lua"
+        }
+      }
+    }
+  }
+}

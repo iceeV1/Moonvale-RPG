@@ -1,0 +1,13 @@
+/build/
+/sourcemap.json
+*.lock
+*.rbxl.lock
+*.rbxlx.lock
+*.autosave.rbxl*
+*.log
+.env
+.env.*
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
