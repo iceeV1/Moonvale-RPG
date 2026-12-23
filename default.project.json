@@ -15,6 +15,9 @@
       },
       "SpawnLocation": {
         "$path": "Maps/SpawnLocation.rbxm"
+      },
+      "Terrain": {
+        "$path": "Maps/Terrain.rbxm"
       }
     },
     "Lighting": {

@@ -65,6 +65,7 @@ local function hitbar(f,x,y,w,h,col)
  return function(a) tween(fill,.17,{Size=U(math.clamp(a,0,1),1)}) end
 end
 local current=nil
+local target=nil
 local open,render,close,refresh
 local status=panel(gui,0,0,273,94) status.Name="Hero" place(status,0,0,14,12)
 local hudScale=scale(status)
@@ -178,30 +179,63 @@ local function quests()
  local row=strip(118+(i-2)*44,39)
  txt(row,"0"..(i-1).."    "..D.zones[i].name,14,0,211,39,16,D.zones[i].c)
  txt(row,D.monsters[i],244,0,148,39,16)
- txt(row,stage>i and "สำเร็จ" or stage==i and val("Count").." / "..D.need[i] or "รอภารกิจ",387,0,173,39,16,stage>i and teal or light,Enum.TextXAlignment.Right)
+ local count=i==5 and (stage>=6 and 1 or 0) or val("Hunt"..i)
+ txt(row,count>=D.need[i] and "สำเร็จ" or (i==5 and stage<5) and "ยังมีผนึก" or count.." / "..D.need[i],387,0,173,39,16,count>=D.need[i] and teal or light,Enum.TextXAlignment.Right)
  end
  txt(content,"รางวัลจบภารกิจ   +150 ทอง",3,292,340,45,17,gold)
  btn(content,"ดูแผนที่",375,292,205,45,"286C70",function() open("Map") end)
 end
 local mapDot
+local pins={}
 local function atlas()
- local sea=frame(content,0,0,296,343,"193A50",12)
- local function coords(v) return 148+v.X*.366,246+v.Z*.366 end
- frame(sea,46,244,204,5,"A69D81",3) frame(sea,146,46,5,201,"A69D81",3)
- for i,z in D.zones do
- local x,y=coords(z.p)
- local seen=bit32.band(val("Visited"),2^(i-1))~=0
- local b=btn(sea,tostring(i),x-28,y-28,56,56,z.c,function() ev:FireServer("Warp",i) close() end,20,ink) corner(b,28) line(b,"DCE8DD",2,.6)
- local row=frame(content,307,(i-1)*61,273,55,"22364D",11)
- txt(row,i.."  "..z.name,11,2,184,29,17,z.c)
- txt(row,z.sub,11,26,191,24,13,light)
- btn(row,seen and "วาร์ป" or "สำรวจ",196,8,69,39,seen and "24736F" or "374B65",function()
- if seen then ev:FireServer("Warp",i) close() else say("เดินไปที่เกาะเพื่อปลดล็อกการวาร์ป") end end,15)
+ pins={}
+ local sea=frame(content,0,0,302,343,"16384A",12)
+ local function xy(v) return 151+v.X*.184,190+v.Z*.184 end
+ local function land(x,z,w,h,c)
+ local a,b=xy(V(x,0,z)) local f=frame(sea,a-w/2,b-h/2,w,h,c,66)
+ return f
  end
- center(sea,"จุดขาว  •  ตำแหน่งของคุณ",4,301,288,37,15,cream)
- mapDot=frame(sea,0,0,11,11,"FFFFFF",8) line(mapDot,ink,2)
- center(content,"ไปถึงเกาะครั้งแรกเพื่อเปิดจุดวาร์ป",309,306,269,38,14,light)
+ land(0,-201,270,284,"395E55")
+ land(-420,-412,113,166,"496578")
+ land(414,-390,111,166,"865F4B")
+ land(0,-735,115,106,"564565")
+ land(0,-368,112,103,"38674B")
+ for _,x in {-210,210} do
+ land(x,-193,33,28,"1F475C")
+ land(x,191,35,23,"1F475C")
+ end
+ D.route(function(a,b)
+ local x,y=xy(a) local u,v=xy(b)
+ local l=math.sqrt((u-x)^2+(v-y)^2)
+ local line1=frame(sea,(u+x-l)/2,(y+v)/2-1,l,2,"DFD3A9",1,.35)
+ line1.Rotation=math.deg(math.atan2(v-y,u-x))
+ end)
+ local scroll=create("ScrollingFrame",content,{Position=O(312,0),Size=O(268,304),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=5,CanvasSize=O(0,514)})
+ local function track(i)
+ target=target~=i and i or nil
+ close() refresh() say(target and "นำทางไป "..D.zones[i].name or "ยกเลิกจุดหมายแล้ว")
+ end
+ for i,z in D.zones do
+ local x,y=xy(z.p) local seen=bit32.band(val("Visited"),2^(i-1))~=0
+ local found=i>5 and bit32.band(val("Relics"),2^(i-6))~=0
+ local b=btn(sea,tostring(i),x-15,y-15,30,30,z.c,function() track(i) end,15,ink) corner(b,15)
+ line(b,target==i and gold or ink,target==i and 3 or 1.5)
+ local row=frame(scroll,0,(i-1)*51,258,47,target==i and "2E5756" or "22364D",9)
+ local pin=btn(row,i.."  "..z.name,0,0,178,47,"22364D",function() track(i) end,15,z.c)
+ pin.BackgroundTransparency=1 pin.Text="" txt(pin,i.."  "..z.name,9,0,168,25,15,z.c)
+ local desc=z.sub
+ if i>5 then desc=found and "★ สำรวจแล้ว • ฟื้นพลัง" or "☆ ศิลานักสำรวจ"
+ elseif i>1 and i<5 then desc=D.monsters[i].."   "..val("Hunt"..i).." / "..D.need[i] end
+ txt(pin,desc,9,22,166,22,13,light)
+ btn(row,seen and "วาร์ป" or "นำทาง",180,5,71,37,seen and "24736F" or "3F5673",function()
+ if seen then ev:FireServer("Warp",i) close() else track(i) end end,14)
+ end
+ center(sea,"แตะเลขเพื่อปักหมุด  •  แตะซ้ำเพื่อลบ",0,288,302,25,14,cream)
+ center(sea,"จุดขาวคือตัวคุณ",0,313,302,22,13,light)
+ mapDot=frame(sea,0,0,9,9,"FFFFFF",6) line(mapDot,ink,1.5)
+ center(content,"ศิลานักสำรวจ  "..D.found(val("Relics")).." / 5     •     วิ่ง +"..2*D.found(val("Relics")),307,307,267,36,15,gold)
 end
+
 local function shop()
  for i,t in D.recipes do
  local cost={}
@@ -297,7 +331,13 @@ refresh=function()
  cash.Text=val("Gold").." ทอง"
  xpbar(val("XP")/60)
  goalTitle.Text="ภารกิจ  /  "..D.zones[val("Region",1)].name
- goalBody.Text=D.quests[stage]..((stage>1 and stage<6) and "  "..val("Count").."/"..D.need[stage] or "")
+ local focus=target or stage
+ if stage>1 and stage<5 and not target then
+ local k=val("Region",1)
+ if k>=2 and k<=4 and val("Hunt"..k)<D.need[k] then focus=k end
+ end
+ goalBody.Text=target and ("ไปยัง "..D.zones[target].name) or D.quests[focus]..((focus>1 and focus<5) and "   "..val("Hunt"..focus).."/"..D.need[focus] or "")
+ if target and focus>=2 and focus<=4 then goalBody.Text..="   "..val("Hunt"..focus).."/"..D.need[focus] end
  updateTeam() render()
 end
 p.AttributeChanged:Connect(function(key)
@@ -307,7 +347,8 @@ end)
 refresh()
 local function effect(pos,r,c,duration,warning)
  local a=Instance.new("Part") a.Shape=Enum.PartType.Cylinder a.Anchored=true a.CanCollide=false a.CanQuery=false a.CanTouch=false a.CastShadow=false
- a.CFrame=CFrame.new(pos.X,.7,pos.Z)*CFrame.Angles(0,0,math.pi/2)
+ a.CFrame=CFrame.new(pos.X,math.max(.7,pos.Y-2.35),pos.Z)*CFrame.Angles(0,0,math.pi/2)
+ if warning or c=="FF733C" then a.CFrame=CFrame.new(pos.X,.7,pos.Z)*CFrame.Angles(0,0,math.pi/2) end
  a.Size=V(.15,warning and r*2 or 1,warning and r*2 or 1) a.Color=C(c) a.Material=Enum.Material.Neon a.Transparency=warning and .77 or .5 a.Parent=workspace
  tween(a,duration,{Size=V(.11,r*2,r*2),Transparency=warning and .42 or 1}) Debris:AddItem(a,duration)
 end
@@ -378,11 +419,14 @@ Run.RenderStepped:Connect(function(dt)
  previous.hp=health previous.max=h.MaxHealth previous.xp=val("XP")
  hpbar(h.Health/h.MaxHealth) hp.Text=health.." / "..h.MaxHealth.." HP     •     "..val("XP").."/60 XP"
  end
- local goal=D.way[val("Stage",1)] local delta=goal-r.Position
+ local focus=val("Stage",1) local k=val("Region",1)
+ if focus>1 and focus<5 and k>=2 and k<=4 and val("Hunt"..k)<D.need[k] then focus=k end
+ local goal=target and D.zones[target].p or D.way[focus] local delta=goal-r.Position
+ if target and delta.Magnitude<14 then target=nil refresh() end
  local rel=workspace.CurrentCamera.CFrame:VectorToObjectSpace(delta*V(1,0,1))
  arrow.Rotation=math.deg(math.atan2(rel.X,-rel.Z))
  direction.Text=math.ceil(delta.Magnitude).." สตัด   •   "..D.zones[D.region(goal)].name
- if mapDot then mapDot.Position=O(142+r.Position.X*.366,240+r.Position.Z*.366) end
+ if mapDot then mapDot.Position=O(146.5+r.Position.X*.184,185.5+r.Position.Z*.184) end
  local function cd(key,b,txt1)
  local left=(cooldown[key] or 0)-os.clock()
  b.Text=left>0 and string.format("%.1f",left) or txt1

@@ -1,9 +1,10 @@
-# Moonvale RPG • The Five Isles
+# Moonvale RPG • Open World
 
-เกม Roblox แนว RPG ภาษาไทยสำหรับเล่นคนเดียวหรือรวมทีมได้สูงสุด 4 คน
-เริ่มที่ลานน้ำพุ รับเควสต์จากอาเรีย แล้วออกล่าศัตรูในป่าหยก ยอดเขาหิมะ ทะเลทรายอำพัน และวิหารคราส
+เกม Roblox ภาษาไทย มี 10 จุดหมายเชื่อมด้วยเส้นทาง 19 สาย เลือกล่าสไลม์ ภูตหิมะ และโกเลมตามลำดับที่ต้องการเพื่อปลดล็อกบอส หรือออกสำรวจศิลาทั้ง 5 แห่งเพื่อเพิ่มความเร็ววิ่ง
 
-![หมู่บ้านจันทรา](docs/Moonvale-Village.jpg)
+**งานยังอยู่ระหว่างทดสอบ** ดู [สถานะและงานที่ทำต่อ](NEXT_STEPS.md) ก่อนเริ่มแก้เกมในเครื่องใหม่
+
+![ภาพจาก Studio หลังปรับระดับพื้น](docs/Moonvale-OpenWorld.jpg)
 
 ## ย้ายไปเครื่องใหม่
 
@@ -15,7 +16,7 @@ git clone <URL> Moonvale-RPG
 cd Moonvale-RPG
 ~~~
 
-หากต้องการเปิดเล่นทันที ให้เปิด [Backups/Moonvale-Isles.rbxl](Backups/Moonvale-Isles.rbxl) ใน Roblox Studio แล้วกด Play ไฟล์นี้เป็นภาพรวม ณ วันที่สำรองครั้งแรก
+หากต้องการเปิดเล่นทันที ให้เปิด [Backups/Moonvale-OpenWorld.rbxl](Backups/Moonvale-OpenWorld.rbxl) ใน Roblox Studio แล้วกด Play ไฟล์นี้เป็นเวอร์ชันโลกเปิดที่บันทึกไว้ตอนเปลี่ยนแผนที่
 
 หากต้องการสร้างเกมจากโค้ดล่าสุด ให้ติดตั้ง [Rojo](https://github.com/rojo-rbx/rojo/releases/tag/v7.8.1) เวอร์ชันที่ใช้ทดสอบคือ 7.8.1 แล้วรันคำสั่งในโฟลเดอร์โปรเจกต์
 
@@ -37,9 +38,9 @@ rojo serve default.project.json
 | src/Server | การต่อสู้ ภารกิจ ระบบปาร์ตี้ ร้านค้า และการบันทึกข้อมูล |
 | src/Client | หน้าต่างภาษาไทย ปุ่มควบคุม สกิล และเอฟเฟกต์ |
 | src/Shared | ชื่อเกาะ จุดวาร์ป ค่าสถานะ รางวัล และสูตรคราฟต์ |
-| Maps | โมเดลฉากทั้ง 5 เกาะ พื้นทะเล และจุดเกิด |
+| Maps | ฉากโลกเปิด ภูมิประเทศแบบว็อกเซล พื้นเดิมที่ซ่อนไว้ และจุดเกิด |
 | Assets/Lighting | ท้องฟ้า แสง และบรรยากาศ |
-| Backups | ไฟล์เปิดเล่นได้และสคริปต์สร้างฉากสำรองสำหรับ Baseplate เปล่า |
+| Backups | Moonvale-OpenWorld.rbxl สำหรับเวอร์ชันปัจจุบัน ส่วน Moonvale-Isles.* เป็นเวอร์ชันเก่า |
 
 ## ทำงานต่อให้ตรงกันทั้งสองเครื่อง
 
@@ -47,7 +48,7 @@ rojo serve default.project.json
 
 ~~~sh
 git status
-git add src Maps Assets default.project.json
+git add src Maps Assets tools docs README.md NEXT_STEPS.md default.project.json
 git diff --cached --stat
 git commit -m "Update Moonvale"
 git push

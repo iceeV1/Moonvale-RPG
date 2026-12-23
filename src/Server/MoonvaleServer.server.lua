@@ -6,7 +6,7 @@ local w=workspace:WaitForChild("Moonvale")
 local V=Vector3.new
 local rnd=Random.new()
 local function now() return workspace:GetServerTimeNow() end
-local stats={Level=1,XP=0,Gold=15,Blade=1,Armor=0,Potion=3,Herb=0,Ore=0,Stage=1,Count=0,Visited=1,Wins=0}
+local stats={Level=1,XP=0,Gold=15,Blade=1,Armor=0,Potion=3,Herb=0,Ore=0,Stage=1,Count=0,Visited=1,Wins=0,Hunt2=0,Hunt3=0,Hunt4=0,Relics=0}
 local states,creatures={},{}
 local persistent=game.GameId>0 and not game:GetService("RunService"):IsStudio()
 local store=persistent and game:GetService("DataStoreService"):GetDataStore("MoonvaleIsles_1")
@@ -71,7 +71,7 @@ local function start(p)
  end
  local function spawn(c)
  local h=c:WaitForChild("Humanoid",8) if not h then return end
- h.WalkSpeed=23 c:WaitForChild("HumanoidRootPart",8)
+ st.sprint=false h.WalkSpeed=23 c:WaitForChild("HumanoidRootPart",8)
  if not c:FindFirstChild("RightHand") and not c:FindFirstChild("Right Arm") then task.wait(.5) end
  if c~=p.Character then return end
  updateHealth(p,true) blade(p,c)
@@ -83,6 +83,9 @@ local function start(p)
  if not states[p] then return end
  if ok then
  if type(data)=="table" then for k in stats do if type(data[k])=="number" then p:SetAttribute(k,data[k]) end end end
+ if data and not data.Hunt2 then
+ local n=p:GetAttribute("Stage")
+ for j=2,4 do p:SetAttribute("Hunt"..j,n>j and D.need[j] or n==j and p:GetAttribute("Count") or 0) end end
  st.savable=true updateHealth(p,true) if p.Character then blade(p,p.Character) end
  else p:SetAttribute("Offline",true) end end
  st.ready=true p:SetAttribute("Ready",true)
@@ -125,7 +128,7 @@ local function party(p,action,uid)
  for _,a in members(q) do send(a,p.DisplayName.." เข้าร่วมทีม") end
  elseif action=="Follow" and allies(p,q) then
  local dest=alive(q)
- if not dest or dest.Position.Y<0 or dest.Position.Y>32 then return end
+ if not dest or dest.Position.Y< -14 or dest.Position.Y>200 then return end
  if (st.hurt or 0)>now() then send(p,"รอให้พ้นการต่อสู้ 5 วินาที") return end
  if pause(st,"travel",8) then send(p,"กำลังพักการเดินทาง") return end
  p.Character:PivotTo(dest.CFrame*CFrame.new(0,3,2))
@@ -152,10 +155,19 @@ local function unlock(p,k)
  add(p,"Visited",flag(k)) send(p,"เปิดเส้นทาง • "..D.zones[k].name)
  end
 end
+local function speed(p,h)
+ h.WalkSpeed=states[p].sprint and 44+D.found(p:GetAttribute("Relics"))*2 or 23
+end
+local function nextHunt(p)
+ for j=2,4 do if p:GetAttribute("Hunt"..j)<D.need[j] then return j end end
+ return 5
+end
 local function mission(p)
  local s=p:GetAttribute("Stage")
- if s==1 or s==7 then p:SetAttribute("Count",0) p:SetAttribute("Stage",2) send(p,"เริ่มภารกิจ • ข้ามสะพานสีเขียวไปป่าหยก")
- elseif s==6 then add(p,"Wins",1) add(p,"Gold",150) p:SetAttribute("Stage",7) send(p,"พิชิตหมู่เกาะ!   +150 ทอง")
+ if s==1 or s==7 then
+ for j=2,4 do p:SetAttribute("Hunt"..j,0) end
+ p:SetAttribute("Count",0) p:SetAttribute("Stage",2) send(p,"เลือกเขตล่าได้เลย • เปิดแผนที่เพื่อตั้งจุดหมาย")
+ elseif s==6 then add(p,"Wins",1) add(p,"Gold",150) p:SetAttribute("Stage",7) send(p,"พิชิตมูนเวล!   +150 ทอง")
  else bus:FireClient(p,"Open","Quest") end
  updateHealth(p,true)
 end
@@ -164,7 +176,14 @@ for _,obj in w.Interactions:GetChildren() do
  obj.ProximityPrompt.Triggered:Connect(function(p)
  local r=alive(p) local st=states[p]
  if not r or not ready(p) or (obj.Position-r.Position).Magnitude>14 or pause(st,"interact",.38) then return end
- if key=="Quest" then mission(p)
+ if key=="Relic" then
+ local index=obj:GetAttribute("Index")-5
+ if bit32.band(p:GetAttribute("Relics"),flag(index))~=0 then
+ updateHealth(p,true) send(p,"ศิลาฟื้นพลังให้คุณแล้ว") return end
+ add(p,"Relics",flag(index)) local count=D.found(p:GetAttribute("Relics"))
+ add(p,"Gold",count==5 and 120 or 30) add(p,"Potion",1) local _,hum=alive(p) speed(p,hum)
+ send(p,"ศิลา "..count.."/5  •  วิ่งเร็วขึ้น  +2   •   +"..(count==5 and 120 or 30).." ทอง")
+ elseif key=="Quest" then mission(p)
  elseif key=="Rest" then updateHealth(p,true) send(p,"พักที่โรงแรม • พลังชีวิตเต็มแล้ว")
  elseif key=="Map" or key=="Shop" or key=="Party" then bus:FireClient(p,"Open",key)
  else
@@ -196,11 +215,18 @@ local function reward(p,k)
  while p:GetAttribute("XP")>=60 do add(p,"XP",-60) add(p,"Level",1) end
  if lv~=p:GetAttribute("Level") then updateHealth(p,true) end
  local msg="+"..gp.." ทอง   +"..xp.." XP"..(k>=3 and "   +1 แร่" or "   +1 สมุนไพร")
- if p:GetAttribute("Stage")==k then
- add(p,"Count",1)
- if p:GetAttribute("Count")>=D.need[k] then
- p:SetAttribute("Count",0) add(p,"Stage",1)
- msg="สำเร็จ!  "..D.quests[k+1] end end
+ local stage=p:GetAttribute("Stage")
+ if k<5 and stage<5 then
+ local key="Hunt"..k
+ if p:GetAttribute(key)<D.need[k] then
+ add(p,key,1)
+ local nextStage=nextHunt(p)
+ p:SetAttribute("Stage",nextStage)
+ if nextStage==5 then msg="ผนึกสลายแล้ว • ท้าราชาเงาที่วิหารคราส"
+ elseif p:GetAttribute(key)==D.need[k] then msg=D.zones[k].name.." สำเร็จ!  เลือกจุดหมายใหม่ได้เลย"
+ else msg=D.monsters[k].."  "..p:GetAttribute(key).."/"..D.need[k].."   •   "..msg end
+ end
+ elseif k==5 and stage==5 then p:SetAttribute("Stage",6) msg="กำจัดราชาเงาแล้ว • กลับไปหาอาเรีย" end
  send(p,msg)
 end
 local function label(e)
@@ -241,7 +267,7 @@ local function use(p,action,r,h)
  if e.hp<=0 then continue end
  local v=e.m.Core.Position
  if (pos-v).Magnitude<=radius+(e.k==5 and 3 or 0) then
- if e.k==5 and p:GetAttribute("Stage")<5 then send(p,"ทำภารกิจสามเกาะก่อนท้าราชาเงา") continue end
+ if e.k==5 and p:GetAttribute("Stage")<5 then send(p,"ล่าให้ครบสามเขตก่อนท้าราชาเงา") continue end
  st.hurt=now()+5 e.hits[p]=now()
  e.hp=math.max(0,e.hp-dmg) label(e)
  bus:FireAllClients("Hit",e.m,v,dmg)
@@ -261,11 +287,11 @@ bus.OnServerEvent:Connect(function(p,action,arg)
  add(p,"Potion",-1) h.Health=math.min(h.MaxHealth,h.Health+60) send(p,"ใช้ยาฟื้นพลัง")
  elseif action=="Buy" and type(arg)=="string" then shop(p,arg)
  elseif action=="Warp" and type(arg)=="number" and D.zones[arg] then
- if bit32.band(p:GetAttribute("Visited"),flag(arg))==0 then send(p,"ไปสำรวจเกาะนี้ก่อน") return end
+ if bit32.band(p:GetAttribute("Visited"),flag(arg))==0 then send(p,"เดินทางไปที่นี่ก่อน") return end
  if (st.hurt or 0)>now() then send(p,"รอให้พ้นการต่อสู้ 5 วินาที") return end
  if pause(st,"travel",8) then send(p,"พักการเดินทางอีก "..math.ceil(st.travel-now()).." วิ") return end
  p.Character:PivotTo(CFrame.new(D.zones[arg].gate+V(-6,4,0))) r.AssemblyLinearVelocity=Vector3.zero
- elseif action=="Sprint" and type(arg)=="boolean" then h.WalkSpeed=arg and 34 or 23
+ elseif action=="Sprint" and type(arg)=="boolean" then st.sprint=arg speed(p,h)
  elseif action=="Invite" or action=="Leave" or action=="Follow" or action=="Accept" or action=="Decline" then party(p,action,arg) end
 end)
 local function hit(p,e,dmg)
@@ -274,6 +300,7 @@ local function hit(p,e,dmg)
  bus:FireAllClients("FX","Hurt",r.Position,p)
 end
 local elapsed=0
+local sky=game:GetService("Lighting") local dawn=sky.ClockTime
 while true do
  local dt=math.min(task.wait(.12),.28) elapsed+=dt
  local targets={}
@@ -281,14 +308,14 @@ while true do
  local r,h=alive(p)
  if not r or not st.ready then continue end
  local pos=r.Position
- if pos.Y < -4 then
+ if pos.Y < -35 or math.abs(pos.X)>837 or pos.Z>610 or pos.Z< -1080 then
  r.AssemblyLinearVelocity=Vector3.zero
  p.Character:PivotTo(CFrame.new(0,5,33)) send(p,"กลับสู่หมู่บ้านแล้ว") continue
  end
  local k,d=D.region(pos)
  if p:GetAttribute("Region")~=k then p:SetAttribute("Region",k) end
- if d<=99 then unlock(p,k) end
- if d<115 and k>1 and (k~=5 or p:GetAttribute("Stage")>=5) then targets[p]=pos end
+ if d<=(k>5 and 64 or 99) then unlock(p,k) end
+ targets[p]=pos
  end
  for _,e in creatures do
  if e.hp<=0 then continue end
@@ -296,14 +323,14 @@ while true do
  local closest=boss and 48 or 24 local who=nil
  if e.warn then
  if now()>=e.warn then
- for q,v in targets do if (pos-v).Magnitude<18 then hit(q,e,29) end end
+ for q,v in targets do if q:GetAttribute("Stage")>=5 and (pos-v).Magnitude<18 then hit(q,e,29) end end
  bus:FireAllClients("FX","Blast",pos) e.warn=nil
  end
  continue
  end
  for p,v in targets do
  local d=(v-pos).Magnitude
- if d<closest and (v-e.home.Position).Magnitude<(boss and 57 or 35) then who=p closest=d end
+ if (not boss or p:GetAttribute("Stage")>=5) and d<closest and (v-e.home.Position).Magnitude<(boss and 57 or 35) then who=p closest=d end
  end
  local goal=who and targets[who] or e.home.Position
  local diff=(goal-pos)*V(1,0,1) local reach=boss and 10 or 5.6
@@ -322,5 +349,5 @@ while true do
  e.hp=math.min(e.max,e.hp+math.ceil(e.max*.05)) label(e)
  end
  end
- if elapsed>=1 then elapsed=0 end
+ if elapsed>=1 then elapsed=0 sky.ClockTime=(dawn+time()/32)%24 end
 end
