@@ -60,12 +60,27 @@
       },
       "MoonData": {
         "$path": "src/Shared/MoonData.lua"
+      },
+      "Adventure": {
+        "$path": "src/Shared/Adventure.lua"
       }
     },
     "ServerScriptService": {
       "$className": "ServerScriptService",
       "MoonvaleServer": {
         "$path": "src/Server/MoonvaleServer.server.lua"
+      },
+      "Exchange": {
+        "$path": "src/Server/Exchange.lua"
+      },
+      "Encounters": {
+        "$path": "src/Server/Encounters.lua"
+      },
+      "Profiles": {
+        "$path": "src/Server/Profiles.lua"
+      },
+      "StudioChecks": {
+        "$path": "src/Server/StudioChecks.server.lua"
       }
     },
     "StarterPlayer": {
@@ -74,6 +89,12 @@
         "$className": "StarterPlayerScripts",
         "MoonvaleClient": {
           "$path": "src/Client/MoonvaleClient.client.lua"
+        },
+        "AdventureMenu": {
+          "$path": "src/Client/AdventureMenu.lua"
+        },
+        "Companions": {
+          "$path": "src/Client/Companions.lua"
         }
       }
     }

@@ -7,7 +7,7 @@ local M=Enum.Material
 local sqrt,abs,min,max,clamp=math.sqrt,math.abs,math.min,math.max,math.clamp
 local function ease(v) v=clamp(v,0,1) return v*v*(3-2*v) end
 local roads={}
-D.route(function(a,b)
+D.bakedRoute(function(a,b)
  local v=b-a
  table.insert(roads,{a.X,a.Z,v.X,v.Z,1/v:Dot(v)})
 end)

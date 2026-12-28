@@ -112,7 +112,7 @@ local M=Enum.Material
 local sqrt,abs,min,max,clamp=math.sqrt,math.abs,math.min,math.max,math.clamp
 local function ease(v) v=clamp(v,0,1) return v*v*(3-2*v) end
 local roads={}
-D.route(function(a,b)
+D.bakedRoute(function(a,b)
  local v=b-a
  table.insert(roads,{a.X,a.Z,v.X,v.Z,1/v:Dot(v)})
 end)
@@ -523,7 +523,7 @@ for i=1,1960 do
  for j=-1,1 do part(wild,"Petal",C(v+V(j,1,0))*A(.34,i,j*.29),V(.88,2,.85),c,"SmoothPlastic") end
  end
 end
-D.route(function(a,b)
+D.bakedRoute(function(a,b)
  local length=(b-a).Magnitude
  local side=(b-a).Unit:Cross(V(0,1,0))
  for j=46,length-5,85 do

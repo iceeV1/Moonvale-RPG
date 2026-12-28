@@ -6,6 +6,8 @@ local Tween=game:GetService("TweenService")
 local Run=game:GetService("RunService")
 local Debris=game:GetService("Debris")
 local D=require(RS:WaitForChild("MoonData"))
+local A=require(RS:WaitForChild("Adventure"))
+local companions=require(script.Parent:WaitForChild("Companions"))(P)
 local ev=RS:WaitForChild("MoonStrike")
 local gui=Instance.new("ScreenGui") gui.Name="MoonvaleHUD" gui.ResetOnSpawn=false gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling gui.DisplayOrder=4 gui.Parent=p:WaitForChild("PlayerGui")
 local C=Color3.fromHex local U=UDim2.fromScale local O=UDim2.fromOffset local V=Vector3.new
@@ -66,6 +68,9 @@ local function hitbar(f,x,y,w,h,col)
 end
 local current=nil
 local target=nil
+local bossPin=false
+local bay=D.bayBoss
+local world=workspace:WaitForChild("Moonvale")
 local open,render,close,refresh
 local status=panel(gui,0,0,273,94) status.Name="Hero" place(status,0,0,14,12)
 local hudScale=scale(status)
@@ -84,7 +89,7 @@ local direction=txt(quest,"",38,58,222,22,14,teal)
 local arrow=center(quest,"▲",12,58,22,22,15,teal)
 local qbtn=btn(quest,"",0,0,273,90,ink,function() open("Quest") end) qbtn.BackgroundTransparency=1
 local teamPanel=frame(status,0,201,273,100,ink,nil,1)
-local dock=panel(gui,0,0,370,74) dock.Name="Navigation" place(dock,.5,1,0,-14)
+local dock=panel(gui,0,0,442,74) dock.Name="Navigation" place(dock,.5,1,0,-14)
 local navScale=scale(dock)
 local action=frame(gui,0,0,204,154,ink,nil,1) action.Name="Combat" place(action,1,1,-17,-13)
 local actScale=scale(action)
@@ -101,13 +106,13 @@ local slash=roundBtn("โจมตี",113,63,86,"1B6565",teal,function() skill(
 local nova=roundBtn("ดารา",34,80,64,"624881","DAAEFF",function() skill("Nova",5.1) end)
 local heal=roundBtn("ยา",76,8,56,"793E49","FFAA97",function() skill("Drink",3) end)
 local function runFast()
- sprint=not sprint ev:FireServer("Sprint",sprint)
+ if p:GetAttribute("Riding") then sprint=false else sprint=not sprint end ev:FireServer("Sprint",sprint)
 end
 local run=roundBtn("วิ่ง",144,0,52,"26374E","B8C9DF",runFast)
 if not UIS.TouchEnabled then
  for b,key in {[slash]="F",[nova]="Q",[heal]="H",[run]="Shift"} do
  local s=center(b,key,0,0,b.Size.X.Offset,17,11,cream) s.Position=UDim2.new(0,0,1,-20) end end
-local tabs={{"Bag","กระเป๋า","B"},{"Quest","ภารกิจ","J"},{"Map","แผนที่","M"},{"Shop","ร้านค้า","K"},{"Party","ปาร์ตี้","P"}}
+local tabs={{"Bag","กระเป๋า","B"},{"Quest","ภารกิจ","J"},{"Map","แผนที่","M"},{"Shop","ร้านค้า","K"},{"Party","ปาร์ตี้","P"},{"Adventure","ผจญภัย","G"}}
 local function icon(f,i)
  local x=frame(f,21,5,26,24,ink,nil,1)
  local c=i==3 and teal or gold
@@ -125,6 +130,9 @@ local function icon(f,i)
  elseif i==4 then
  mark(4,10,18,12,2) frame(x,10,14,6,8,ink,1)
  for j=0,3 do mark(2+j*6,3,5,8,2) end
+ elseif i==6 then
+ mark(5,4,16,16,2,45)
+ frame(x,9,8,8,8,ink,2).Rotation=45
  else
  for j=-1,1 do local y=math.abs(j)*3 mark(10+j*8,1+y,7,7,7) mark(8+j*8,10+y,11,9,5) end end
 end
@@ -145,9 +153,14 @@ local function resize()
  local x,y=gui.AbsoluteSize.X,gui.AbsoluteSize.Y
  local small=y<540 or x<820
  local k=math.clamp(math.min(x/970,y/695),.66,1.15)
- hudScale.Scale=k actScale.Scale=k navScale.Scale=math.min(k,x/615)
- windowScale.Scale=math.min((x-24)/622,(y-18)/438,1.13)
- place(action,1,1,-(UIS.TouchEnabled and 92 or 16),UIS.TouchEnabled and -58 or -14)
+ hudScale.Scale=math.min(k,x/530)
+ actScale.Scale=math.min(k,x/530)
+ navScale.Scale=math.min(k,x/720)
+ teamPanel.Visible=not small
+ quest.Visible=true
+ if small and y>0 then hudScale.Scale=math.min(hudScale.Scale,y/490) end
+ windowScale.Scale=math.max(.1,math.min((x-24)/622,(y-18)/438,1.13))
+ place(action,1,1,-(UIS.TouchEnabled and math.min(84,x*.18) or 16),UIS.TouchEnabled and math.max(65,79*navScale.Scale+12)*-1 or (small and -64 or -14))
  place(dock,.5,1,0,small and -5 or -14)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize) resize()
@@ -156,7 +169,8 @@ local function strip(y,h,col)
 end
 local function inventory()
  local l,b,a=val("Level",1),val("Blade",1),val("Armor")
- local data={{"ดาบดาวตก","+"..b,"โจมตี "..D.damage(l,b),gold},{"เกราะจันทรา","+"..a,"ชีวิต "..D.hp(l,a),teal},{"ชัยชนะ",val("Wins"),"จบภารกิจ","D1B0FF"}}
+ local sword,armor=A.rarity[A.tier(b)],A.rarity[A.tier(a)]
+ local data={{"ดาบ • "..sword[1],"+"..b,"โจมตี "..A.damage(l,b,val("Class")),sword[2]},{"เกราะ • "..armor[1],"+"..a,"ชีวิต "..A.hp(l,a,val("Class")),armor[2]},{"ชัยชนะ",val("Wins"),"จบภารกิจ","D1B0FF"}}
  for i,v in data do
  local box=frame(content,(i-1)*196,0,187,112,"20344A",12)
  txt(box,v[1],14,8,159,23,16,light) txt(box,tostring(v[2]),14,31,155,45,30,v[4]) txt(box,v[3],14,77,159,24,16)
@@ -186,9 +200,7 @@ local function quests()
  btn(content,"ดูแผนที่",375,292,205,45,"286C70",function() open("Map") end)
 end
 local mapDot
-local pins={}
 local function atlas()
- pins={}
  local sea=frame(content,0,0,302,343,"16384A",12)
  local function xy(v) return 151+v.X*.184,190+v.Z*.184 end
  local function land(x,z,w,h,c)
@@ -212,7 +224,7 @@ local function atlas()
  end)
  local scroll=create("ScrollingFrame",content,{Position=O(312,0),Size=O(268,304),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=5,CanvasSize=O(0,514)})
  local function track(i)
- target=target~=i and i or nil
+ bossPin=false target=target~=i and i or nil
  close() refresh() say(target and "นำทางไป "..D.zones[i].name or "ยกเลิกจุดหมายแล้ว")
  end
  for i,z in D.zones do
@@ -230,8 +242,13 @@ local function atlas()
  btn(row,seen and "วาร์ป" or "นำทาง",180,5,71,37,seen and "24736F" or "3F5673",function()
  if seen then ev:FireServer("Warp",i) close() else track(i) end end,14)
  end
+ local bx,by=xy(bay)
+ local star=btn(sea,"★",bx+7,by-5,22,22,"6C4258",function()
+  target=nil bossPin=not bossPin close() refresh()
+ end,15,gold)
+ corner(star,11)
  center(sea,"แตะเลขเพื่อปักหมุด  •  แตะซ้ำเพื่อลบ",0,288,302,25,14,cream)
- center(sea,"จุดขาวคือตัวคุณ",0,313,302,22,13,light)
+ center(sea,"จุดขาวคือตัวคุณ   •   ★ บอสโลก",0,313,302,22,13,light)
  mapDot=frame(sea,0,0,9,9,"FFFFFF",6) line(mapDot,ink,1.5)
  center(content,"ศิลานักสำรวจ  "..D.found(val("Relics")).." / 5     •     วิ่ง +"..2*D.found(val("Relics")),307,307,267,36,15,gold)
 end
@@ -287,9 +304,16 @@ local function party()
  center(scroll,"ตอนนี้มีคุณคนเดียวในเซิร์ฟเวอร์",0,54,572,40,21)
  center(scroll,"เมื่อเพื่อนเข้ามา รายชื่อจะปรากฏที่นี่",0,98,572,36,16,light) end
  btn(content,"ชวนเพื่อนผ่าน Roblox",0,289,277,51,"276E6C",inviteFriends)
- center(content,"สกิล Q ฟื้นพลังเพื่อนใกล้ตัว +14",287,289,293,51,16,light)
+ center(content,"สกิล Q ฟื้นพลังเพื่อนใกล้ตัว +"..A.heal(val("Class"),val("Pet")),287,289,293,51,16,light)
 end
 local views={Bag=inventory,Shop=shop,Quest=quests,Map=atlas,Party=party}
+local updateAdventure
+views.Adventure,updateAdventure=require(script.Parent:WaitForChild("AdventureMenu"))({
+ rules=A,data=D,val=val,txt=txt,btn=btn,strip=strip,root=content,
+ render=function() render() end,close=function() close() end,open=function(key) open(key) end,
+ fire=function(...) ev:FireServer(...) end,
+ track=function() target=nil bossPin=true close() refresh() end,
+})
 close=function() current=nil shade.Visible=false end
 render=function()
  if not current then return end
@@ -317,10 +341,11 @@ end
 local function watch(q)
  if q==p then return end
  q.AttributeChanged:Connect(function(k)
+ if current=="Adventure" and (k=="Guild" or k=="Glory" or k:sub(1,4)=="Seal") then render() end
  if k=="TeamId" or k=="Region" or k=="Level" then updateTeam() if current=="Party" then render() end end end)
- if current=="Party" then render() end updateTeam()
+ if current=="Party" or current=="Adventure" then render() end updateTeam()
 end
-P.PlayerAdded:Connect(watch) P.PlayerRemoving:Connect(function(q) invites[q.UserId]=nil task.delay(.2,function() updateTeam() if current=="Party" then render() end end) end)
+P.PlayerAdded:Connect(watch) P.PlayerRemoving:Connect(function(q) invites[q.UserId]=nil task.delay(.2,function() updateTeam() if current=="Party" or current=="Adventure" then render() end end) end)
 for _,q in P:GetPlayers() do watch(q) end
 local pending=false
 refresh=function()
@@ -338,27 +363,50 @@ refresh=function()
  end
  goalBody.Text=target and ("ไปยัง "..D.zones[target].name) or D.quests[focus]..((focus>1 and focus<5) and "   "..val("Hunt"..focus).."/"..D.need[focus] or "")
  if target and focus>=2 and focus<=4 then goalBody.Text..="   "..val("Hunt"..focus).."/"..D.need[focus] end
+ if bossPin then goalBody.Text="ราชันคลื่น • อ่าวแสงดาว" end
+ if val("InVault")==true then
+  goalTitle.Text="ดันเจี้ยน  /  วิหารดารา"
+  local wave=world:GetAttribute("Wave") or 0
+  goalBody.Text=wave==4 and "พิชิตวิหารแล้ว" or "กำจัดศัตรู • ระลอก "..wave.."/3"
+ end
  updateTeam() render()
 end
+world:GetAttributeChangedSignal("Wave"):Connect(refresh)
 p.AttributeChanged:Connect(function(key)
  if key=="Offline" then say("เชื่อมต่อที่บันทึกไม่ได้ • เล่นรอบนี้แบบชั่วคราว") end
  if not pending then pending=true task.defer(refresh) end
 end)
 refresh()
+if p:GetAttribute("Offline") then say("เข้าเซฟไม่ได้ • รอบนี้เล่นแบบชั่วคราว") end
 local function effect(pos,r,c,duration,warning)
  local a=Instance.new("Part") a.Shape=Enum.PartType.Cylinder a.Anchored=true a.CanCollide=false a.CanQuery=false a.CanTouch=false a.CastShadow=false
- a.CFrame=CFrame.new(pos.X,math.max(.7,pos.Y-2.35),pos.Z)*CFrame.Angles(0,0,math.pi/2)
- if warning or c=="FF733C" then a.CFrame=CFrame.new(pos.X,.7,pos.Z)*CFrame.Angles(0,0,math.pi/2) end
+ local y=pos.Y-((warning or c=="FF733C") and 6.25 or 2.35)
+ a.CFrame=CFrame.new(pos.X,y,pos.Z)*CFrame.Angles(0,0,math.pi/2)
  a.Size=V(.15,warning and r*2 or 1,warning and r*2 or 1) a.Color=C(c) a.Material=Enum.Material.Neon a.Transparency=warning and .77 or .5 a.Parent=workspace
  tween(a,duration,{Size=V(.11,r*2,r*2),Transparency=warning and .42 or 1}) Debris:AddItem(a,duration)
 end
-local function swing(q)
+local function swing(q,nova)
  local ch=q and q.Character if not ch then return end
+ local sword=ch:FindFirstChild("Starblade")
+ local edge=sword and sword:FindFirstChild("Edge")
+ if edge then
+  local base=create("Attachment",edge,{Position=V(0,-1.7,0)})
+  local tip=create("Attachment",edge,{Position=V(0,1.9,0)})
+  local arc=create("Trail",edge,{Attachment0=base,Attachment1=tip,Lifetime=.17,LightEmission=1,
+    Color=ColorSequence.new(nova and C("C59BFF") or edge.Color,C("FFFFFF")),
+    Transparency=NumberSequence.new(.15,1)})
+  task.delay(.28,function() arc.Enabled=false end)
+  Debris:AddItem(arc,.5) Debris:AddItem(base,.5) Debris:AddItem(tip,.5)
+ end
  local joint=ch:FindFirstChild("RightShoulder",true) or ch:FindFirstChild("Right Shoulder",true)
  if joint and joint:IsA("Motor6D") and not previous[joint] then
  local old=joint.C0 previous[joint]=true
- tween(joint,.1,{C0=CFrame.Angles(1.3,0,-.55)*old})
+ local rotation=nova and CFrame.Angles(2.6,.4,-.15) or CFrame.Angles(1.3,0,-.55)
+ tween(joint,.1,{C0=rotation*old})
  task.delay(.105,function()
+ if nova and joint.Parent then
+  tween(joint,.1,{C0=CFrame.Angles(.7,0,-1)*old}) task.wait(.11)
+ end
  if joint.Parent then tween(joint,.24,{C0=old}) end
  task.wait(.25) previous[joint]=nil end)
  end
@@ -379,7 +427,7 @@ ev.OnClientEvent:Connect(function(cmd,a,b,c)
  if a=="Warn" then effect(b,18,"FF3E55",1.6,true) say("หลบออกจากวงสีแดง!")
  elseif a=="Hurt" then effect(b,4,"FA6170",.23)
  elseif a=="Blast" then effect(b,18,"FF733C",.47)
- elseif a=="Nova" then swing(c) effect(b,17,"BA87FF",.48) effect(b,11,"FFD084",.28)
+ elseif a=="Nova" then swing(c,true) effect(b,17,"BA87FF",.48) effect(b,11,"FFD084",.28)
  else swing(c) effect(b,11,"60FFF4",.29) end
  elseif cmd=="Hit" then
  local r=body(p) if not r or (r.Position-b).Magnitude>95 then return end
@@ -410,8 +458,11 @@ local function wind()
  if target~=sails then sails=target pivot=target and target:GetPivot() end
  if sails then sails:PivotTo(pivot*CFrame.Angles(0,0,time()*.38)) end
 end
-local elapsed=0
+local elapsed,menuTime=0,0
 Run.RenderStepped:Connect(function(dt)
+ companions(dt)
+ menuTime+=dt
+ if menuTime>=1 then menuTime=0 if current=="Adventure" then updateAdventure() end end
  wind() elapsed+=dt if elapsed<.09 then return end elapsed=0
  local r,h=body(p) if not r or not h then return end
  local health=math.ceil(h.Health)
@@ -421,16 +472,20 @@ Run.RenderStepped:Connect(function(dt)
  end
  local focus=val("Stage",1) local k=val("Region",1)
  if focus>1 and focus<5 and k>=2 and k<=4 and val("Hunt"..k)<D.need[k] then focus=k end
- local goal=target and D.zones[target].p or D.way[focus] local delta=goal-r.Position
- if target and delta.Magnitude<14 then target=nil refresh() end
+ local goal=bossPin and bay or target and D.zones[target].p or D.way[focus] local delta=goal-r.Position
+ if (target or bossPin) and delta.Magnitude<14 then target=nil bossPin=false refresh() end
  local rel=workspace.CurrentCamera.CFrame:VectorToObjectSpace(delta*V(1,0,1))
  arrow.Rotation=math.deg(math.atan2(rel.X,-rel.Z))
  direction.Text=math.ceil(delta.Magnitude).." สตัด   •   "..D.zones[D.region(goal)].name
+ arrow.Visible=not p:GetAttribute("InVault")
+ if not arrow.Visible then
+  direction.Text=math.max(0,math.ceil((world:GetAttribute("Ends") or 0)-workspace:GetServerTimeNow())).." วิ • เมนูผจญภัยเพื่อออก"
+ end
  if mapDot then mapDot.Position=O(146.5+r.Position.X*.184,185.5+r.Position.Z*.184) end
  local function cd(key,b,txt1)
  local left=(cooldown[key] or 0)-os.clock()
  b.Text=left>0 and string.format("%.1f",left) or txt1
  end
  cd("Nova",nova,"ดารา") cd("Slash",slash,"โจมตี") cd("Drink",heal,"ยา "..val("Potion"))
- run.Text=sprint and "เดิน" or "วิ่ง"
+ run.Text=p:GetAttribute("Riding") and "ลง" or sprint and "เดิน" or "วิ่ง"
 end)
